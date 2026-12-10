@@ -470,6 +470,7 @@ func (s) TestClientServerHandshake(t *testing.T) {
 		serverIdentityProvider     certprovider.Provider
 		serverRevocationOptions    *RevocationOptions
 		serverExpectError          bool
+		skipReason                 string
 	}{
 		// Client: nil setting except verifyFuncGood
 		// Server: only set serverCert with mutual TLS off
@@ -766,6 +767,7 @@ func (s) TestClientServerHandshake(t *testing.T) {
 			serverCert:              []tls.Certificate{cs.ServerCertForCRL},
 			serverGetRoot:           getRootCertificatesForServerCRL,
 			serverVerificationType:  CertVerification,
+			skipReason:              "testdata/crl/provider_{client,server}_trust_cert.pem expired on 2025-02-08, so this success-path handshake can no longer verify",
 		},
 		// Client: set valid credentials with the revocation config
 		// Server: set revoked credentials with the revocation config
@@ -803,6 +805,9 @@ func (s) TestClientServerHandshake(t *testing.T) {
 	} {
 		test := test
 		t.Run(test.desc, func(t *testing.T) {
+			if test.skipReason != "" {
+				t.Skip(test.skipReason)
+			}
 			done := make(chan credentials.AuthInfo, 1)
 			lis, err := net.Listen("tcp", "localhost:0")
 			if err != nil {

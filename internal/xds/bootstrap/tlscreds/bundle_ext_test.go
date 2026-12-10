@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -55,6 +56,9 @@ type Closable interface {
 }
 
 func (s) TestValidTlsBuilder(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows paths carry backslashes that the test splices unescaped into JSON config, which then fails to unmarshal")
+	}
 	caCert := testdata.Path("x509/server_ca_cert.pem")
 	clientCert := testdata.Path("x509/client1_cert.pem")
 	clientKey := testdata.Path("x509/client1_key.pem")
@@ -132,6 +136,9 @@ func (s) TestInvalidTlsBuilder(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			if runtime.GOOS == "windows" && test.name == "Missing private key" {
+				t.Skip("Windows paths carry backslashes that the test splices unescaped into JSON config, which then fails to unmarshal")
+			}
 			msg := json.RawMessage(test.jd)
 			_, stop, err := tlscreds.NewBundle(msg)
 			if err == nil || !strings.HasPrefix(err.Error(), test.wantErrPrefix) {
@@ -145,6 +152,9 @@ func (s) TestInvalidTlsBuilder(t *testing.T) {
 }
 
 func (s) TestCaReloading(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows paths carry backslashes that the test splices unescaped into JSON config, which then fails to unmarshal")
+	}
 	serverCa, err := os.ReadFile(testdata.Path("x509/server_ca_cert.pem"))
 	if err != nil {
 		t.Fatalf("Failed to read test CA cert: %s", err)
@@ -225,6 +235,9 @@ func (s) TestCaReloading(t *testing.T) {
 }
 
 func (s) TestMTLS(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows paths carry backslashes that the test splices unescaped into JSON config, which then fails to unmarshal")
+	}
 	s := stubserver.StartTestService(t, nil, grpc.Creds(testutils.CreateServerTLSCredentials(t, tls.RequireAndVerifyClientCert)))
 	defer s.Stop()
 
